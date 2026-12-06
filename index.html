@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e6ecff">
+<!-- スマホのホーム画面に追加できるようにする設定 -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="復習テスト">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>復習テストメーカー</title>
+<style>
+  /* ===== 色（ライト／ダーク） ===== */
+  :root {
+    --text: #1d2340; --sub: #5d6585;
+    --accent1: #5b7cff; --accent2: #a35bff;
+    --ok: #13a36a; --ng: #e04a5f;
+    --glass: rgba(255,255,255,.52); --glass-strong: rgba(255,255,255,.78);
+    --glass-border: rgba(255,255,255,.8); --shadow: 0 10px 40px rgba(60,70,150,.16);
+    --bg1: #e6ecff; --bg2: #f7ebff;
+    --blob1: #7aa2ff; --blob2: #c38bff; --blob3: #5fe0cf;
+    --kw: #fff0a0; --line: rgba(90,100,160,.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text: #eef0ff; --sub: #a9b0d6;
+      --glass: rgba(30,34,62,.5); --glass-strong: rgba(42,46,80,.8);
+      --glass-border: rgba(255,255,255,.13); --shadow: 0 10px 40px rgba(0,0,0,.45);
+      --bg1: #0d1024; --bg2: #1a0f33;
+      --blob1: #3557d6; --blob2: #7c3aed; --blob3: #0c9488;
+      --kw: rgba(255,214,10,.32); --line: rgba(255,255,255,.1);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2)) fixed;
+  }
+
+  /* ===== 背景でゆっくり動く「液体」みたいな玉 ===== */
+  .blobs { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .blob { position: absolute; width: 46vmax; height: 46vmax; filter: blur(70px); opacity: .55;
+          animation: liquid 20s ease-in-out infinite alternate; }
+  .b1 { background: var(--blob1); top: -18%; left: -12%; }
+  .b2 { background: var(--blob2); bottom: -22%; right: -12%; animation-delay: -7s; }
+  .b3 { background: var(--blob3); top: 38%; left: 35%; width: 30vmax; height: 30vmax; opacity: .35; animation-delay: -13s; }
+  @keyframes liquid {
+    0%   { transform: translate(0,0) scale(1);        border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%; }
+    50%  { transform: translate(8vw,6vh) scale(1.15); border-radius: 70% 30% 46% 54% / 30% 39% 61% 70%; }
+    100% { transform: translate(-6vw,10vh) scale(.95); border-radius: 33% 67% 58% 42% / 63% 68% 32% 37%; }
+  }
+
+  /* ===== ガラスの板 ===== */
+  .glass, .card, nav, .mode-switch {
+    background: var(--glass);
+    backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+           max-width: 860px; margin: 0 auto; padding: 18px 20px 6px; }
+  /* ===== ロゴ ===== */
+  .brand { display: flex; align-items: center; gap: 12px; margin: 0; cursor: pointer; user-select: none; }
+  .logo {
+    position: relative; width: 44px; height: 44px; flex: none; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(135deg, #5b7cff 0%, #8b5cf6 55%, #ec4899 100%);
+    box-shadow: 0 8px 22px rgba(120,90,255,.45), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 6px rgba(0,0,0,.15);
+    display: grid; place-items: center; transition: transform .4s cubic-bezier(.34,1.56,.64,1);
+  }
+  .logo::before { /* ガラスのつや */
+    content: ""; position: absolute; inset: 0 0 50% 0; border-radius: 14px 14px 50% 50% / 14px 14px 30% 30%;
+    background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0));
+  }
+  .logo::after { /* ときどき光が走る */
+    content: ""; position: absolute; top: -50%; left: -120%; width: 60%; height: 200%; transform: rotate(25deg);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent);
+    animation: shine 5s ease-in-out infinite;
+  }
+  @keyframes shine { 0%, 70% { left: -120%; } 100% { left: 160%; } }
+  .logo svg { position: relative; width: 26px; height: 26px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+  .brand:hover .logo { transform: rotate(-8deg) scale(1.08); }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .brand-title {
+    font-size: 23px; font-weight: 900; letter-spacing: .04em; white-space: nowrap;
+    background: linear-gradient(90deg, #4f6bff, #8b5cf6, #ec4899, #8b5cf6, #4f6bff); background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: flow 8s linear infinite;
+  }
+  @keyframes flow { to { background-position: 250% 0; } }
+  .brand-sub { font-size: 10px; font-weight: 700; letter-spacing: .32em; color: var(--sub); margin-top: 3px; }
+  @media (prefers-color-scheme: dark) {
+    .brand-title { background-image: linear-gradient(90deg, #8fa6ff, #c4a5ff, #ff9ecf, #c4a5ff, #8fa6ff); }
+  }
+  .mode-switch { display: flex; border-radius: 99px; padding: 4px; }
+  .mode-switch button { background: none; box-shadow: none; color: var(--sub); padding: 5px 11px; font-size: 13px; min-height: 0; }
+  .mode-switch button.active { background: var(--glass-strong); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+
+  nav { position: sticky; top: 10px; z-index: 10; display: flex; gap: 4px; width: fit-content;
+        margin: 10px auto 0; padding: 6px; border-radius: 99px; }
+  nav button { background: none; color: var(--text); box-shadow: none; padding: 9px 16px; }
+  nav button .ic { margin-right: 4px; }
+  nav button.active { background: linear-gradient(135deg, var(--accent1), var(--accent2)); color: #fff;
+                      box-shadow: 0 4px 14px rgba(110,100,255,.4); }
+
+  main { max-width: 860px; margin: 0 auto; padding: 20px; }
+  main > section:not(.hidden) { animation: rise .45s cubic-bezier(.2,.8,.2,1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+
+  .card { border-radius: 26px; padding: 20px; margin-bottom: 16px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  h3 { font-size: 16px; margin: 16px 0 8px; }
+
+  /* ===== ボタン（ぷにっと押せる） ===== */
+  button {
+    font: inherit; padding: 10px 18px; border-radius: 99px; border: none; cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    box-shadow: 0 6px 18px rgba(110,100,255,.32), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s, background .25s, opacity .2s;
+  }
+  button:hover { transform: translateY(-1px); }
+  button:active { transform: scale(.95); }
+  button.ghost { background: var(--glass-strong); color: var(--text); box-shadow: 0 2px 10px rgba(0,0,0,.06), inset 0 0 0 1px var(--glass-border); }
+  button.danger { background: var(--glass-strong); color: var(--ng); box-shadow: inset 0 0 0 1px rgba(224,74,95,.35); }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+
+  label { display: block; font-size: 14px; color: var(--sub); margin: 12px 0 5px; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; font: inherit; color: var(--text); padding: 10px 14px; border-radius: 16px;
+    background: var(--glass-strong); border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.05); outline: none; transition: box-shadow .2s;
+  }
+  input:focus, textarea:focus, select:focus { box-shadow: 0 0 0 4px rgba(110,110,255,.22); }
+  textarea { min-height: 220px; line-height: 1.7; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hint { font-size: 13px; color: var(--sub); line-height: 1.65; }
+  .kw { background: var(--kw); padding: 0 4px; border-radius: 6px; font-weight: bold; }
+  .tag { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 99px; margin-right: 6px;
+         background: linear-gradient(135deg, rgba(91,124,255,.16), rgba(163,91,255,.16)); color: var(--text); }
+  .note-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .note-item .meta { font-size: 13px; color: var(--sub); margin-top: 4px; }
+  .empty { text-align: center; color: var(--sub); padding: 26px 0; }
+  .hidden { display: none !important; }
+
+  /* 今日の復習カード */
+  .hero { display: flex; justify-content: space-between; align-items: center; gap: 14px;
+          background: linear-gradient(135deg, rgba(91,124,255,.28), rgba(163,91,255,.24)), var(--glass); }
+  .hero .big { font-size: 40px; font-weight: 800; line-height: 1.1; }
+  .hero .big small { font-size: 16px; font-weight: normal; }
+
+  /* 問題 */
+  .question { font-size: 19px; line-height: 1.85; margin: 10px 0 18px; white-space: pre-line; }
+
+  /* 暗記カード（タップでくるっと裏返る） */
+  .flashcard { perspective: 900px; cursor: pointer; margin-bottom: 12px; }
+  .fc-inner { position: relative; height: 130px; transition: transform .6s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; }
+  .flashcard.flipped .fc-inner { transform: rotateY(180deg); }
+  .fc-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 22px; backface-visibility: hidden;
+             -webkit-backface-visibility: hidden; font-size: 17px; text-align: center; padding: 10px;
+             background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: var(--shadow); }
+  .fc-front { color: var(--sub); }
+  .fc-back { transform: rotateY(180deg); font-size: 26px; font-weight: 800;
+             background: linear-gradient(135deg, rgba(91,124,255,.22), rgba(236,72,153,.18)), var(--glass-strong); }
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grade button { padding: 14px; font-size: 16px; }
+
+  /* 学習記録 */
+  .stat-big { font-size: 26px; font-weight: 800; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 90px; margin-top: 14px; }
+  .week .col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+  .week .bar { width: 100%; max-width: 34px; border-radius: 8px 8px 4px 4px; min-height: 4px;
+               background: linear-gradient(180deg, var(--accent2), var(--accent1)); opacity: .45; transition: height .6s cubic-bezier(.2,.8,.2,1); }
+  .week .col.today .bar { opacity: 1; box-shadow: 0 4px 12px rgba(120,90,255,.4); }
+  .week .num { font-size: 11px; color: var(--sub); }
+  .week .day { font-size: 12px; color: var(--sub); }
+  .week .col.today .day { color: var(--text); font-weight: bold; }
+  .choices { display: grid; gap: 10px; }
+  .choices button { background: var(--glass-strong); color: var(--text); text-align: left; border-radius: 18px;
+                    box-shadow: 0 2px 10px rgba(0,0,0,.05), inset 0 0 0 1px var(--glass-border); }
+  .choices button.correct { background: rgba(19,163,106,.2); box-shadow: inset 0 0 0 2px var(--ok); }
+  .choices button.wrong { background: rgba(224,74,95,.18); box-shadow: inset 0 0 0 2px var(--ng); }
+  .judge { font-size: 22px; font-weight: bold; margin: 16px 0 6px; animation: pop .45s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+  .judge.ok { color: var(--ok); } .judge.ng { color: var(--ng); }
+  .progress { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  .progress div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent1), var(--accent2));
+                  transition: width .5s cubic-bezier(.2,.8,.2,1); }
+  .score { font-size: 54px; font-weight: 800; text-align: center; }
+  .score span { background: linear-gradient(135deg, var(--accent1), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  ul.result { padding-left: 18px; line-height: 1.8; }
+  .checklist label { display: flex; gap: 8px; align-items: center; color: var(--text); margin: 5px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; color: var(--sub); font-size: 13px; font-weight: normal; }
+  td { padding: 8px 0; border-top: 1px solid var(--line); }
+
+  /* ファイル読み込み */
+  .drop { border: 2px dashed rgba(110,110,255,.45); border-radius: 24px; padding: 34px 16px; text-align: center;
+          cursor: pointer; transition: all .3s; background: rgba(255,255,255,.12); }
+  .drop .ic { font-size: 40px; }
+  .drop.over { background: rgba(110,110,255,.15); border-color: var(--accent2); transform: scale(1.015); }
+  .draft { border-radius: 20px; padding: 14px; margin-bottom: 10px; background: var(--glass-strong); border: 1px solid var(--glass-border); }
+  .draft .err { color: var(--ng); font-size: 14px; }
+  .draft details summary { cursor: pointer; color: var(--sub); font-size: 14px; margin-top: 6px; }
+  .draft .preview { max-height: 240px; overflow: auto; font-size: 14px; line-height: 1.7; margin: 8px 0; }
+  .draft textarea { min-height: 160px; font-size: 14px; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line);
+             border-top-color: var(--accent1); animation: spin .8s linear infinite; vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== スマホモード ===== */
+  body.mobile header { padding: calc(12px + env(safe-area-inset-top)) 14px 4px; }
+  body.mobile .brand { gap: 9px; }
+  body.mobile .logo { width: 36px; height: 36px; border-radius: 11px; }
+  body.mobile .logo svg { width: 21px; height: 21px; }
+  body.mobile .brand-title { font-size: 18px; }
+  body.mobile .brand-sub { font-size: 8px; letter-spacing: .25em; }
+  body.mobile .mode-switch button { padding: 5px 8px; font-size: 12px; }
+  body.mobile main { padding: 10px 10px 110px; }
+  body.mobile .card { padding: 16px; border-radius: 22px; }
+  /* メニューは画面の下にうかぶガラスのバー */
+  body.mobile nav { position: fixed; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); left: 10px; right: 10px;
+                    width: auto; margin: 0; justify-content: space-between; border-radius: 26px; }
+  body.mobile nav button { flex: 1; padding: 7px 2px; font-size: 11px; border-radius: 20px; }
+  body.mobile nav button .ic { display: block; font-size: 19px; margin: 0 0 1px; }
+  body.mobile button { min-height: 46px; }
+  body.mobile nav button, body.mobile .mode-switch button { min-height: 0; }
+  body.mobile input[type=text], body.mobile input[type=number], body.mobile textarea, body.mobile select { font-size: 16px; padding: 12px 14px; }
+  body.mobile .note-item, body.mobile .hero { flex-direction: column; align-items: stretch; }
+  body.mobile .note-item .row button, body.mobile .hero button { flex: 1; }
+  body.mobile .choices button { padding: 16px; font-size: 17px; }
+  body.mobile #quiz-answer-area .row { flex-direction: column; align-items: stretch; }
+  body.mobile .wide-sm { width: 100%; }
+  body.mobile .kb-hint { display: none; }
+  body.mobile .checklist input { width: 22px; height: 22px; }
+
+  @media (prefers-reduced-motion: reduce) { *, .blob { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<header>
+  <h1 class="brand" id="brand" title="ホームへ">
+    <span class="logo">
+      <!-- 開いた本＋キラッ -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 5.5c2.8-1 6-.9 10 1.2 4-2.1 7.2-2.2 10-1.2v13c-2.8-1-6-.9-10 1.2-4-2.1-7.2-2.2-10-1.2z" fill="rgba(255,255,255,.18)"/>
+        <path d="M12 6.7v13.2"/>
+        <path d="M18.5 1.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#fff" stroke-width="1"/>
+      </svg>
+    </span>
+    <span class="brand-text">
+      <span class="brand-title">復習テストメーカー</span>
+      <span class="brand-sub">STUDY · REVIEW · MASTER</span>
+    </span>
+  </h1>
+  <div class="mode-switch" title="画面モード">
+    <button data-mode="auto">自動</button>
+    <button data-mode="mobile">📱スマホ</button>
+    <button data-mode="pc">💻PC</button>
+  </div>
+</header>
+<nav>
+  <button data-view="notes" class="active"><span class="ic">🏠</span>ホーム</button>
+  <button data-view="import"><span class="ic">📂</span>読み込む</button>
+  <button data-view="edit"><span class="ic">✏️</span>書く</button>
+  <button data-view="setup"><span class="ic">📝</span>テスト</button>
+  <button data-view="stats"><span class="ic">📊</span>苦手</button>
+</nav>
+
+<main>
+
+  <!-- ホーム -->
+  <section id="view-notes">
+    <div class="card hero">
+      <div>
+        <div class="hint" style="color:var(--text)">今日の復習</div>
+        <div class="big" id="today-count">0<small> 問</small></div>
+        <div class="hint" id="today-detail"></div>
+      </div>
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <button id="btn-today">復習をはじめる</button>
+        <button class="ghost" id="btn-today-cards">🃏 暗記カードで復習</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><div class="hint">連続学習</div><div class="stat-big" id="streak-days">🔥 0日</div></div>
+        <div style="text-align:right"><div class="hint">今日といた問題</div><div class="stat-big" id="today-solved">0問</div></div>
+      </div>
+      <div class="week" id="week-bars"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">ノート</h2>
+        <select id="filter-subject" style="width:auto"></select>
+      </div>
+    </div>
+    <div id="note-list"></div>
+    <div class="card">
+      <h2>データの保存・復元</h2>
+      <p class="hint">データはこのブラウザの中に保存されます。ときどき「バックアップを保存」しておくと安心です。スマホにデータを移すときにも使えます。</p>
+      <div class="row">
+        <button class="ghost" id="btn-export">バックアップを保存</button>
+        <button class="ghost" id="btn-import">バックアップから復元</button>
+        <input type="file" id="import-file" accept=".json" class="hidden">
+      </div>
+    </div>
+  </section>
+
+  <!-- ファイル読み込み -->
+  <section id="view-import" class="hidden">
+    <div class="card">
+      <h2>📂 授業資料・ノートから問題を作る</h2>
+      <div class="drop" id="drop">
+        <div class="ic">📄</div>
+        <div><b>ここにファイルをドラッグ</b><br>またはタップして選ぶ</div>
+        <p class="hint">対応：Word（.docx）・PowerPoint（.pptx）・PDF・テキスト（.txt / .md）・写真（.jpg / .png）<br>いくつでもまとめて入れられます</p>
+      </div>
+      <input type="file" id="file-input" multiple accept=".docx,.pptx,.pdf,.txt,.md,.markdown,image/*" class="hidden">
+      <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden">
+      <div class="row" style="margin-top:12px">
+        <button class="ghost wide-sm" id="btn-camera">📷 プリントを撮影して読み込む</button>
+      </div>
+      <p class="hint">📷 写真の文字読み取りは、<b>印刷された文字</b>ならだいたい読めますが、<b>手書きの文字は苦手</b>です。プリントをまっすぐ、明るく、大きく撮るとうまくいきます。初めて使うときは、日本語を読むためのデータ（数十MB）をダウンロードするので少し時間がかかります。</p>
+      <p class="hint">✨ 太字・下線・マーカーの言葉、「」でかこまれた言葉、「〜とは」「〜という」の言葉、年号、何度も出てくる用語などを見つけて、自動で問題にします。</p>
+    </div>
+
+    <div class="card">
+      <h2>📋 文字を貼り付けて作る</h2>
+      <textarea id="paste-text" style="min-height:120px" placeholder="授業のメモやWebページの文章などを貼り付けてください"></textarea>
+      <p class="hint">💡 写真の読み取りがうまくいかないとき：スマホの写真アプリで文字を長押しすると、写真の文字をコピーできます。それをここに貼り付けてもOKです。</p>
+      <button id="btn-paste">この文章から問題を作る</button>
+    </div>
+
+    <div class="card hidden" id="drafts-card">
+      <h2>できた問題をチェック</h2>
+      <p class="hint">黄色い言葉が問題になります。ちがうところは「中身を見る・直す」で【 】を付けたり外したりできます。</p>
+      <div id="drafts"></div>
+      <label>科目</label>
+      <input type="text" id="draft-subject" list="subject-options" placeholder="例：社会">
+      <div class="row" style="margin-top:14px">
+        <button id="btn-draft-start" class="wide-sm">保存して復習スタート</button>
+        <button class="ghost wide-sm" id="btn-draft-save">保存だけする</button>
+        <button class="danger wide-sm" id="btn-draft-clear">すべて取り消す</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ノート作成・編集 -->
+  <section id="view-edit" class="hidden">
+    <div class="card">
+      <h2 id="edit-title">ノートを書く</h2>
+      <label>科目</label>
+      <input type="text" id="note-subject" list="subject-options" placeholder="例：社会、理科、英語">
+      <datalist id="subject-options"></datalist>
+      <label>タイトル（授業の内容など）</label>
+      <input type="text" id="note-title" placeholder="例：鎌倉時代">
+      <label>授業の内容</label>
+      <textarea id="note-body" placeholder="覚えたい言葉を【】でかこんでください。&#10;例：1192年、【源頼朝】が【征夷大将軍】になった。"></textarea>
+      <p class="hint">💡 テストに出したい言葉を <b>【 】</b> でかこむと、そこが問題になります。文の区切り（。や改行）ごとに問題ができます。<br>
+        📌 「<b>用語：説明</b>」の形で書いた行は、<b>一問一答</b>（説明を見て用語を答える問題）になります。例：<code>光合成：植物が光を使って養分をつくるはたらき</code></p>
+      <div class="row">
+        <button class="ghost" id="btn-wrap">選んだ文字を【】でかこむ</button>
+        <button class="ghost" id="btn-auto">✨ 自動で【】をつける</button>
+      </div>
+      <label>プレビュー（黄色が問題になる言葉）</label>
+      <div id="note-preview" class="hint" style="font-size:15px;color:var(--text)"></div>
+      <div class="row" style="margin-top:16px">
+        <button id="btn-save">保存する</button>
+        <button class="ghost" id="btn-cancel">やめる</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- テスト設定 -->
+  <section id="view-setup" class="hidden">
+    <div class="card">
+      <h2>テストを作る</h2>
+      <label>出題するノート</label>
+      <div class="row" style="margin-bottom:6px">
+        <button class="ghost" id="btn-check-all">すべて選ぶ</button>
+        <button class="ghost" id="btn-check-none">すべて外す</button>
+      </div>
+      <div id="setup-notes" class="checklist"></div>
+      <label>問題の形式</label>
+      <select id="setup-type">
+        <option value="mix">ミックス（記述＋4択）</option>
+        <option value="write">記述（答えを入力）</option>
+        <option value="choice">4択</option>
+        <option value="card">暗記カード（答えを見て自分で○×）</option>
+      </select>
+      <label>問題数</label>
+      <input type="number" id="setup-count" value="10" min="1" max="100">
+      <div class="checklist"><label><input type="checkbox" id="setup-weak"> 苦手な問題（まちがえたことがある問題）だけ</label></div>
+      <p class="hint" id="setup-info"></p>
+      <button id="btn-start" class="wide-sm">テスト開始</button>
+    </div>
+  </section>
+
+  <!-- テスト中 -->
+  <section id="view-quiz" class="hidden">
+    <div class="card">
+      <div class="progress"><div id="quiz-bar"></div></div>
+      <div class="row" style="justify-content:space-between">
+        <span id="quiz-count" class="hint"></span>
+        <span id="quiz-source" class="tag"></span>
+      </div>
+      <div class="question" id="quiz-question"></div>
+      <div id="quiz-answer-area"></div>
+      <div id="quiz-feedback"></div>
+    </div>
+    <div style="text-align:center"><button class="ghost" id="btn-quit">テストをやめる</button></div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="view-result" class="hidden">
+    <div class="card">
+      <h2>結果</h2>
+      <div class="score"><span id="result-score"></span></div>
+      <div id="result-wrong"></div>
+      <div class="row" style="justify-content:center;margin-top:16px">
+        <button id="btn-retry-wrong" class="wide-sm">まちがえた問題をもう一度</button>
+        <button class="ghost wide-sm" id="btn-back-home">ホームへ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 苦手チェック -->
+  <section id="view-stats" class="hidden">
+    <div class="card">
+      <h2>苦手チェック</h2>
+      <p class="hint">まちがえた回数が多い言葉ほど上に出ます。</p>
+      <div id="stats-list"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ===== データの保存と読み込み =====
+const STORAGE_KEY = "review-test-maker-v1";
+
+function loadData() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (d && Array.isArray(d.notes)) return { notes: d.notes, stats: d.stats || {}, log: d.log || {} };
+  } catch (e) {}
+  // 初めて開いたときのサンプル
+  return {
+    notes: [{
+      id: newId(), subject: "社会", title: "鎌倉時代（サンプル）", created: Date.now(),
+      body: "1185年、【源頼朝】は全国に【守護】と【地頭】を置いた。\n1192年、源頼朝は【征夷大将軍】に任命された。\n源頼朝の死後、北条氏が【執権】として政治の実権をにぎった。\n1221年、後鳥羽上皇が幕府をたおそうとして【承久の乱】を起こした。\n1232年、北条泰時が【御成敗式目】を定めた。\n六波羅探題：承久の乱のあと京都に置かれ、朝廷を監視した役所"
+    }],
+    stats: {}, log: {}
+  };
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+let data = loadData();
+
+// ===== 小さな道具 =====
+const $ = (id) => document.getElementById(id);
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// 答え合わせ用：全角半角・大文字小文字・空白の違いを無視する
+function normalize(s) { return String(s).normalize("NFKC").toLowerCase().replace(/\s+/g, ""); }
+function highlight(text) { return esc(text).replace(/【(.+?)】/g, '<span class="kw">$1</span>').replace(/\n/g, "<br>"); }
+function subjects() { return [...new Set(data.notes.map(n => n.subject || "その他"))]; }
+function refreshSubjectOptions() { $("subject-options").innerHTML = subjects().map(s => `<option value="${esc(s)}">`).join(""); }
+
+// ===== 画面の切り替え =====
+function show(view) {
+  document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+  $("view-" + view).classList.remove("hidden");
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  if (view === "notes") renderNotes();
+  if (view === "setup") renderSetup();
+  if (view === "stats") renderStats();
+  if (view === "import") refreshSubjectOptions();
+  window.scrollTo(0, 0);
+}
+$("brand").addEventListener("click", () => show("notes"));
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.view === "edit") openEditor(null); else show(b.dataset.view);
+}));
+
+// ===== ノートから問題を作る =====
+function splitSentences(text) { return text.split(/(?<=[。！？!?])|\n/).map(s => s.trim()).filter(Boolean); }
+// 「用語：説明」の形の行は、一問一答の問題にする（説明を見て用語を答える）
+const QA_RE = /^([^：:＝【】。、\s][^：:＝【】。]{1,24}?)\s*[：:＝]\s*(.{4,})$/;
+const QA_STOP = new Set("注意 メモ 答え 解答 例題 要点 補足 参考 日時 日付 場所 範囲 持ち物 提出日 締切 目標 ポイント まとめ 宿題 課題 テーマ 単元 先生 科目 時間".split(" "));
+function qaOf(line) {
+  line = line.trim();
+  if (/【.+?】/.test(line)) return null;
+  const m = line.match(QA_RE);
+  if (!m) return null;
+  const term = m[1].trim();
+  if (QA_STOP.has(term) || /\d$/.test(term) || /(コメント|感想|連絡|お知らせ|メモ|予定)$/.test(term)) return null;
+  return { term, desc: m[2].trim() };
+}
+function makeItems(note) {
+  const items = [];
+  const base = { noteId: note.id, subject: note.subject, title: note.title };
+  let si = 0;
+  for (const line of note.body.split("\n")) {
+    const qa = qaOf(line);
+    if (qa) {
+      items.push({ ...base, key: `${note.id}|qa${si++}|${qa.term}`, question: `${qa.desc}\n→ これは何？`, answer: qa.term, kind: "qa" });
+      continue;
+    }
+    for (const sentence of splitSentences(line)) {
+      const cur = si++;
+      const words = [...sentence.matchAll(/【(.+?)】/g)].map(m => m[1]);
+      words.forEach((word, wi) => {
+        let count = -1;
+        // wi番目の【】だけ空欄にして、ほかの【】は普通の文字にもどす
+        const question = sentence.replace(/【(.+?)】/g, (_, w) => { count++; return count === wi ? "（　　　　）" : w; });
+        items.push({ ...base, key: note.id + "|" + cur + "|" + wi + "|" + word, question, answer: word });
+      });
+    }
+  }
+  return items;
+}
+function allItems() { return data.notes.flatMap(makeItems); }
+
+// ===== 大事な言葉を自動で見つけて【】をつける =====
+const STOP = new Set(("以下 以上 場合 必要 可能 現在 自分 今日 説明 内容 問題 授業 重要 関係 部分 方法 結果 理由 意味 確認 " +
+  "次回 前回 今回 資料 復習 予習 教科書 参照 注意 宿題 提出 自身 全体 一般 様々 特徴 影響 使用 利用 存在 発生 状態 時代 " +
+  "社会 理科 数学 英語 国語 先生 生徒 学習 目標 まとめ ポイント テスト ページ プリント ノート スライド 例題 解答 練習 " +
+  "第一 第二 第三 名前 言葉 文章 本文 説明文 記号 番号 解説").split(" "));
+
+function autoMark(text, important = [], force = false, headings = []) {
+  if (!force && /【.+?】/.test(text)) return text;   // もう【】が付いていればそのまま
+  text = text.replace(/【(.+?)】/g, "$1");
+  const scores = new Map();
+  const freq = (t) => text.split(t).length - 1;
+  const add = (t, s) => {
+    t = t.trim();
+    if (t.length < 2 || t.length > 20 || STOP.has(t)) return;
+    if (/^[\p{sc=Hiragana}ー、。・\s]+$/u.test(t) || /^[0-9０-９.,]+$/.test(t)) return;
+    scores.set(t, Math.max(scores.get(t) || 0, s));
+  };
+  important.forEach(t => add(t, 10));                                                     // 太字・下線・マーカー
+  for (const m of text.matchAll(/[「『]([^」』\n]{2,20})[」』]/g)) add(m[1], 8);             // 「」の言葉
+  for (const m of text.matchAll(/([\p{sc=Han}\p{sc=Katakana}ーA-Za-z0-9・々]{2,20})(?:とは|という|といい|と呼ば|と呼ぶ|と言う|と称)/gu)) add(m[1], 8); // 〜とは／〜という
+  for (const m of text.matchAll(/[0-9０-９]{3,4}年/g)) add(m[0], 5);                       // 年号
+  for (const m of text.matchAll(/[\p{sc=Katakana}ー]{3,}/gu)) add(m[0], 3 + Math.min(freq(m[0]), 3)); // カタカナ語
+  for (const m of text.matchAll(/[\p{sc=Han}々]{2,}/gu)) {                                // 漢字の用語
+    const t = m[0], f = freq(t);
+    if (t.length >= 3) add(t, 2 + Math.min(f, 3));
+    else if (f >= 2) add(t, 1 + Math.min(f, 3));
+  }
+  const cands = [...scores].filter(([, s]) => s >= 3).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length);
+
+  // 1つの文につき、いちばん大事そうな言葉を2つまで【】にする
+  const markSentence = (s) => {
+    const body = s.trim();
+    if (body.length < 6) return s;
+    const picks = [];
+    for (const [t] of cands) {
+      if (picks.length >= 2) break;
+      const i = s.indexOf(t);
+      if (i < 0 || t.length >= body.length - 1) continue;  // 見出しだけの行は問題にしない
+      if (picks.some(p => i < p.i + p.t.length && p.i < i + t.length)) continue;
+      picks.push({ t, i });
+    }
+    picks.sort((a, b) => b.i - a.i).forEach(p => { s = s.slice(0, p.i) + "【" + p.t + "】" + s.slice(p.i + p.t.length); });
+    return s;
+  };
+  const skip = new Set(headings.map(h => h.trim()));  // 見出しの行は問題にしない
+  return text.split("\n").map(line => skip.has(line.trim()) || qaOf(line) ? line :line.split(/(?<=[。！？!?])/).map(markSentence).join("")).join("\n");
+}
+function countItems(body) { return makeItems({ id: "", body }).length; }
+
+// ===== ファイルを読む =====
+function cleanText(t) {
+  return t.replace(/\r\n?/g, "\n").replace(/ /g, " ").split("\n").map(l => l.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+async function readTextFile(f) {
+  const buf = await f.arrayBuffer();
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf).replace(/^﻿/, ""); }
+  catch { return new TextDecoder("shift_jis").decode(buf); }  // 古いWindowsのメモ帳のファイル
+}
+function fromMarkdown(md) {
+  const bold = [];
+  const headings = [...md.matchAll(/^\s{0,3}#{1,6}\s+(.+)$/gm)].map(m => m[1].replace(/\*\*|__|==/g, "").trim());
+  const text = md.replace(/\*\*(.+?)\*\*|__(.+?)__|==(.+?)==/g, (_, a, b, c) => { const t = a || b || c; bold.push(t); return t; })
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, "");
+  return { text: cleanText(text), bold, headings };
+}
+// .docx / .pptx は中身がzipなので、ブラウザの機能だけで開く
+async function readZip(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const dv = new DataView(buf.buffer);
+  let e = buf.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("ファイルが壊れているか、対応していない形式です");
+  const count = dv.getUint16(e + 10, true);
+  let p = dv.getUint32(e + 16, true);
+  const entries = {}, dec = new TextDecoder();
+  for (let i = 0; i < count; i++) {
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    entries[dec.decode(buf.subarray(p + 46, p + 46 + nl))] =
+      { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), lo: dv.getUint32(p + 42, true) };
+    p += 46 + nl + xl + cl;
+  }
+  return {
+    names: Object.keys(entries),
+    async text(name) {
+      const en = entries[name]; if (!en) return null;
+      const start = en.lo + 30 + dv.getUint16(en.lo + 26, true) + dv.getUint16(en.lo + 28, true);
+      const raw = buf.slice(start, start + en.size);
+      if (en.method === 0) return dec.decode(raw);
+      return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    }
+  };
+}
+// 段落ごとの文字と「強調されているか」から、本文と大事な言葉を取り出す
+function paragraphsToText(paras) {
+  const lines = [], bold = [], headings = [];
+  for (const parts of paras) {
+    const line = parts.map(p => p.t).join("");
+    if (!line.trim()) { lines.push(""); continue; }
+    const allEm = parts.every(p => p.em);   // 全部太字 → 見出しなので問題にしない
+    if (allEm) headings.push(line);
+    else {
+      let cur = "";
+      for (const p of [...parts, { t: "", em: false }]) {
+        if (p.em) cur += p.t;
+        else { if (cur.trim().length >= 2 && cur.trim().length <= 20) bold.push(cur.trim()); cur = ""; }
+      }
+    }
+    lines.push(line);
+  }
+  return { text: cleanText(lines.join("\n")), bold, headings };
+}
+function xmlOf(str) { return new DOMParser().parseFromString(str, "application/xml"); }
+async function readDocx(file) {
+  const zip = await readZip(file);
+  const src = await zip.text("word/document.xml");
+  if (!src) throw new Error("Wordファイルの中身が見つかりません");
+  const paras = [...xmlOf(src).getElementsByTagName("w:p")].map(p =>
+    [...p.getElementsByTagName("w:r")].map(r => {
+      const pr = r.getElementsByTagName("w:rPr")[0];
+      const on = (tag) => { const el = pr && pr.getElementsByTagName(tag)[0]; return !!el && !["0", "false", "none"].includes(el.getAttribute("w:val")); };
+      return { t: [...r.getElementsByTagName("w:t")].map(x => x.textContent).join(""), em: on("w:b") || on("w:u") || on("w:highlight") };
+    }).filter(x => x.t));
+  return paragraphsToText(paras);
+}
+async function readPptx(file) {
+  const zip = await readZip(file);
+  const slides = zip.names.filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+    .sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)));
+  if (!slides.length) throw new Error("スライドが見つかりません");
+  const paras = [];
+  for (const name of slides) {
+    for (const p of xmlOf(await zip.text(name)).getElementsByTagName("a:p")) {
+      paras.push([...p.getElementsByTagName("a:r")].map(r => {
+        const pr = r.getElementsByTagName("a:rPr")[0];
+        const em = !!pr && (pr.getAttribute("b") === "1" || (pr.getAttribute("u") || "none") !== "none");
+        return { t: [...r.getElementsByTagName("a:t")].map(x => x.textContent).join(""), em };
+      }).filter(x => x.t));
+    }
+    paras.push([]); // スライドの区切り
+  }
+  return paragraphsToText(paras);
+}
+// 文の途中で改行されている長い行をつなげる（PDFや写真の文字で起きやすい）
+function mergeLines(text, minLen) {
+  const merged = [];
+  for (const l of cleanText(text).split("\n")) {
+    const prev = merged[merged.length - 1];
+    if (prev && l && prev.length >= minLen && !/[。！？.!?:：]$/.test(prev)) merged[merged.length - 1] = prev + l;
+    else merged.push(l);
+  }
+  return merged.join("\n");
+}
+
+// ===== 写真から文字を読み取る（文字認識 / OCR） =====
+const TESS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+let ocrWorkerPromise = null, ocrProgress = () => {};
+function loadScript(src) {
+  return new Promise((ok, ng) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = ok;
+    s.onerror = () => ng(new Error("文字認識の準備にはインターネット接続が必要です"));
+    document.head.appendChild(s);
+  });
+}
+function getOcrWorker() {
+  // 一度準備したら使い回す（日本語のデータは初回だけダウンロードされ、次からはすぐ使えます）
+  if (!ocrWorkerPromise) {
+    ocrWorkerPromise = (async () => {
+      if (!window.Tesseract) await loadScript(TESS);
+      return Tesseract.createWorker("jpn", 1, { logger: m => ocrProgress(m) });
+    })().catch(e => { ocrWorkerPromise = null; throw e; });
+  }
+  return ocrWorkerPromise;
+}
+async function ocr(image, progress, label = "") {
+  ocrProgress = (m) => {
+    if (m.status === "recognizing text") progress(`${label}文字を読み取り中… ${Math.round(m.progress * 100)}%`);
+    else progress("文字認識の準備中…（初回は日本語データのダウンロードで少し時間がかかります）");
+  };
+  progress("文字認識の準備中…");
+  const worker = await getOcrWorker();
+  const { data } = await worker.recognize(image);
+  // 日本語の文字のあいだに入ってしまう空白を消す
+  const J = "[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}ー々、。，．・「」『』（）！？0-9０-９]";
+  return data.text.replace(new RegExp(`(?<=${J})[ \\t]+(?=${J})`, "gu"), "");
+}
+async function readImage(file, progress) {
+  const text = mergeLines(await ocr(file, progress), 12);
+  if (!text.trim()) throw new Error("写真から文字が見つかりませんでした。明るい場所で、文字が大きく写るように撮ってみてください");
+  return text;
+}
+
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38";
+async function readPdf(file, progress) {
+  let pdfjs;
+  try { pdfjs = await import(PDFJS + "/build/pdf.min.mjs"); }
+  catch { throw new Error("PDFを読むにはインターネット接続が必要です"); }
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "/build/pdf.worker.min.mjs";
+  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer(), cMapUrl: PDFJS + "/cmaps/", cMapPacked: true }).promise;
+  let out = "";
+  for (let i = 1; i <= doc.numPages; i++) {
+    const c = await (await doc.getPage(i)).getTextContent();
+    out += c.items.map(it => it.str + (it.hasEOL ? "\n" : "")).join("") + "\n\n";
+  }
+  if (out.trim()) return mergeLines(out, 25);
+
+  // 文字の情報がない（写真をPDFにした）ときは、ページを画像にして文字認識する
+  const pages = Math.min(doc.numPages, 20);
+  for (let i = 1; i <= pages; i++) {
+    const page = await doc.getPage(i);
+    const viewport = page.getViewport({ scale: 2 });
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width; canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+    out += await ocr(canvas, progress, `${i}/${pages}ページ目：`) + "\n\n";
+  }
+  const text = mergeLines(out, 12);
+  if (!text.trim()) throw new Error("PDFから文字が見つかりませんでした");
+  return text;
+}
+async function fileToMarked(f, progress = () => {}) {
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  if (ext === "heic" || ext === "heif")
+    throw new Error("HEIC形式の写真は読めません。iPhoneの「設定 → カメラ → フォーマット」で「互換性優先」にするか、スクリーンショットを使ってください");
+  if (["png", "jpg", "jpeg", "gif", "webp", "bmp"].includes(ext) || /^image\//.test(f.type)) return autoMark(await readImage(f, progress));
+  if (ext === "txt") return autoMark(cleanText(await readTextFile(f)));
+  if (ext === "md" || ext === "markdown") { const r = fromMarkdown(await readTextFile(f)); return autoMark(r.text, r.bold, false, r.headings); }
+  if (ext === "docx") { const r = await readDocx(f); return autoMark(r.text, r.bold, false, r.headings); }
+  if (ext === "pptx") { const r = await readPptx(f); return autoMark(r.text, r.bold, false, r.headings); }
+  if (ext === "pdf") return autoMark(await readPdf(f, progress));
+  if (ext === "doc" || ext === "ppt") throw new Error("古い形式（.doc / .ppt）は読めません。.docx / .pptx で保存し直してください");
+  throw new Error("この種類のファイルは読み込めません");
+}
+
+// ===== 読み込んだものの確認画面 =====
+let drafts = [];
+async function handleFiles(files) {
+  for (const f of files) {
+    const d = { id: newId(), title: f.name.replace(/\.[^.]+$/, ""), body: "", loading: true, checked: true };
+    drafts.push(d); renderDrafts();
+    const progress = (msg) => {
+      const el = document.querySelector(`.draft[data-id="${d.id}"] .loading-text`);
+      if (el) el.textContent = msg;
+    };
+    try { d.body = await fileToMarked(f, progress); }
+    catch (err) { d.error = err.message || "読み込めませんでした"; d.checked = false; }
+    d.loading = false;
+    if (!d.error && !countItems(d.body)) { d.error = "問題にできそうな言葉が見つかりませんでした"; d.checked = false; }
+    renderDrafts();
+  }
+}
+function renderDrafts() {
+  $("drafts-card").classList.toggle("hidden", !drafts.length);
+  $("drafts").innerHTML = drafts.map(d => `
+    <div class="draft" data-id="${d.id}">
+      <div class="row">
+        <input type="checkbox" data-act="check" ${d.checked ? "checked" : ""} ${d.loading || d.error ? "disabled" : ""} style="width:20px;height:20px">
+        <input type="text" data-act="title" value="${esc(d.title)}" style="flex:1;min-width:150px">
+      </div>
+      ${d.loading ? '<p class="hint"><span class="spinner"></span> <span class="loading-text">読み込み中…</span></p>'
+        : d.error ? `<p class="err">⚠️ ${esc(d.error)}</p>`
+        : `<p class="hint">✅ <b data-count>${countItems(d.body)}</b> 問できました</p>
+           <details><summary>中身を見る・直す</summary>
+             <div class="preview">${highlight(d.body)}</div>
+             <textarea data-act="body">${esc(d.body)}</textarea>
+           </details>`}
+    </div>`).join("");
+}
+$("drafts").addEventListener("input", e => {
+  const box = e.target.closest(".draft"); if (!box) return;
+  const d = drafts.find(x => x.id === box.dataset.id);
+  if (e.target.dataset.act === "title") d.title = e.target.value;
+  if (e.target.dataset.act === "body") {
+    d.body = e.target.value;
+    box.querySelector(".preview").innerHTML = highlight(d.body);
+    box.querySelector("[data-count]").textContent = countItems(d.body);
+  }
+});
+$("drafts").addEventListener("change", e => {
+  if (e.target.dataset.act !== "check") return;
+  drafts.find(x => x.id === e.target.closest(".draft").dataset.id).checked = e.target.checked;
+});
+function saveDrafts(start) {
+  const chosen = drafts.filter(d => d.checked && !d.error && !d.loading);
+  if (!chosen.length) { alert("保存できるものがありません。"); return; }
+  const subject = $("draft-subject").value.trim() || "その他";
+  const notes = chosen.map((d, i) => ({ id: newId() + i, subject, title: d.title.trim() || "(タイトルなし)", body: d.body, created: Date.now() + i }));
+  data.notes.push(...notes);
+  saveData();
+  drafts = drafts.filter(d => !chosen.includes(d));
+  renderDrafts();
+  if (start) startQuiz(notes.flatMap(makeItems), "mix", 20);
+  else show("notes");
+}
+const drop = $("drop");
+drop.addEventListener("click", () => $("file-input").click());
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); handleFiles([...e.dataTransfer.files]); });
+$("file-input").addEventListener("change", e => { handleFiles([...e.target.files]); e.target.value = ""; });
+$("btn-camera").addEventListener("click", () => $("camera-input").click());
+$("camera-input").addEventListener("change", e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  // カメラで撮った写真は名前が「image.jpg」などになるので、日付の名前にする
+  const name = `撮影_${new Date().toLocaleString("ja-JP").replace(/[\/: ]/g, "-")}.${(f.name.split(".").pop() || "jpg")}`;
+  handleFiles([new File([f], name, { type: f.type })]);
+});
+$("btn-paste").addEventListener("click", () => {
+  const text = cleanText($("paste-text").value);
+  if (!text) { alert("文章を貼り付けてください。"); return; }
+  const body = autoMark(text);
+  const first = text.split("\n")[0].slice(0, 20);
+  drafts.push({ id: newId(), title: first || "貼り付けたテキスト", body, checked: !!countItems(body),
+                error: countItems(body) ? null : "問題にできそうな言葉が見つかりませんでした" });
+  $("paste-text").value = "";
+  renderDrafts();
+  $("drafts-card").scrollIntoView({ behavior: "smooth" });
+});
+$("btn-draft-start").addEventListener("click", () => saveDrafts(true));
+$("btn-draft-save").addEventListener("click", () => saveDrafts(false));
+$("btn-draft-clear").addEventListener("click", () => { drafts = []; renderDrafts(); });
+
+// ===== 今日の復習（忘れたころにもう一度出す） =====
+const INTERVALS = [1, 3, 7, 14, 30]; // 正解が続くほど、次に出す日を先にのばす
+function today() { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5); }
+function schedule(s, ok) {
+  if (ok) { s.streak = (s.streak || 0) + 1; s.dueDay = today() + INTERVALS[Math.min(s.streak, INTERVALS.length) - 1]; }
+  else { s.streak = 0; s.dueDay = today(); }
+}
+function isDue(s) { return s.dueDay == null ? s.w > 0 : s.dueDay <= today(); }
+function todayItems() {
+  const items = allItems();
+  const due = items.filter(i => data.stats[i.key] && isDue(data.stats[i.key]));
+  const fresh = items.filter(i => !data.stats[i.key]).slice(0, 10); // まだ解いていない問題も少し混ぜる
+  return { due, fresh, all: [...due, ...fresh] };
+}
+function renderToday() {
+  const t = todayItems();
+  $("today-count").innerHTML = `${t.all.length}<small> 問</small>`;
+  $("today-detail").textContent = t.all.length
+    ? `復習 ${t.due.length}問 ＋ 新しい問題 ${t.fresh.length}問`
+    : "今日の分はおわり！おつかれさま 🎉";
+  $("btn-today").disabled = $("btn-today-cards").disabled = !t.all.length;
+  renderLog();
+}
+$("btn-today").addEventListener("click", () => startQuiz(todayItems().all, "mix", 30));
+$("btn-today-cards").addEventListener("click", () => startQuiz(todayItems().all, "card", 30));
+
+// ===== 学習記録（連続日数と1週間のグラフ） =====
+function renderLog() {
+  const log = data.log, t = today();
+  let d = log[t] ? t : t - 1, streak = 0;   // 今日まだやっていなくても、昨日まで続いていれば連続中
+  while (log[d] > 0) { streak++; d--; }
+  $("streak-days").textContent = `🔥 ${streak}日`;
+  $("today-solved").textContent = `${log[t] || 0}問`;
+  const days = Array.from({ length: 7 }, (_, i) => t - 6 + i);
+  const max = Math.max(10, ...days.map(x => log[x] || 0));
+  $("week-bars").innerHTML = days.map(x => {
+    const n = log[x] || 0;
+    const wd = "日月火水木金土"[new Date(x * 864e5).getUTCDay()];
+    return `<div class="col ${x === t ? "today" : ""}">
+      <span class="num">${n || ""}</span>
+      <div class="bar" style="height:${Math.round(n / max * 60)}px"></div>
+      <span class="day">${x === t ? "今日" : wd}</span></div>`;
+  }).join("");
+}
+
+// ===== ホーム =====
+function renderNotes() {
+  renderToday();
+  const sel = $("filter-subject");
+  const current = sel.value || "all";
+  sel.innerHTML = '<option value="all">すべての科目</option>' + subjects().map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  sel.value = [...sel.options].some(o => o.value === current) ? current : "all";
+
+  const list = data.notes
+    .filter(n => sel.value === "all" || (n.subject || "その他") === sel.value)
+    .sort((a, b) => b.created - a.created);
+  if (!list.length) {
+    $("note-list").innerHTML = '<div class="card empty">まだノートがありません。「📂 読み込む」か「✏️ 書く」から追加しましょう。</div>';
+    return;
+  }
+  $("note-list").innerHTML = list.map(n => `
+    <div class="card note-item">
+      <div>
+        <span class="tag">${esc(n.subject || "その他")}</span><b>${esc(n.title || "(タイトルなし)")}</b>
+        <div class="meta">問題数：${makeItems(n).length}問 ・ ${new Date(n.created).toLocaleDateString("ja-JP")}</div>
+      </div>
+      <div class="row">
+        <button data-test="${n.id}">テスト</button>
+        <button class="ghost" data-edit="${n.id}">編集</button>
+        <button class="danger" data-del="${n.id}">削除</button>
+      </div>
+    </div>`).join("");
+}
+$("filter-subject").addEventListener("change", renderNotes);
+$("note-list").addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.edit) openEditor(t.dataset.edit);
+  if (t.dataset.test) startQuiz(makeItems(data.notes.find(n => n.id === t.dataset.test)), "mix", 999);
+  if (t.dataset.del) {
+    const n = data.notes.find(n => n.id === t.dataset.del);
+    if (confirm(`「${n.title}」を削除しますか？（元にもどせません）`)) {
+      data.notes = data.notes.filter(x => x.id !== n.id);
+      saveData(); renderNotes();
+    }
+  }
+});
+
+// ===== ノート作成・編集 =====
+let editingId = null;
+function openEditor(id) {
+  editingId = id;
+  const n = id ? data.notes.find(n => n.id === id) : { subject: "", title: "", body: "" };
+  $("edit-title").textContent = id ? "ノートを編集" : "ノートを書く";
+  $("note-subject").value = n.subject;
+  $("note-title").value = n.title;
+  $("note-body").value = n.body;
+  refreshSubjectOptions();
+  updatePreview();
+  show("edit");
+}
+function updatePreview() {
+  const body = $("note-body").value;
+  $("note-preview").innerHTML = body ? highlight(body) + `<p class="hint">→ ${countItems(body)}問 作れます</p>` : "（ここに表示されます）";
+}
+$("note-body").addEventListener("input", updatePreview);
+$("btn-wrap").addEventListener("click", () => {
+  const ta = $("note-body");
+  const { selectionStart: s, selectionEnd: e, value: v } = ta;
+  if (s === e) { alert("先に、本文の中で【】でかこみたい言葉を選んでください。"); return; }
+  ta.value = v.slice(0, s) + "【" + v.slice(s, e) + "】" + v.slice(e);
+  ta.focus(); ta.setSelectionRange(e + 2, e + 2);
+  updatePreview();
+});
+$("btn-auto").addEventListener("click", () => {
+  const ta = $("note-body");
+  if (!ta.value.trim()) { alert("先に授業の内容を書いてください。"); return; }
+  if (/【.+?】/.test(ta.value) && !confirm("今ついている【】を外して、自動でつけ直しますか？")) return;
+  ta.value = autoMark(ta.value, [], true);
+  updatePreview();
+});
+$("btn-save").addEventListener("click", () => {
+  const subject = $("note-subject").value.trim() || "その他";
+  const title = $("note-title").value.trim() || "(タイトルなし)";
+  const body = $("note-body").value;
+  if (!body.trim()) { alert("授業の内容を書いてください。"); return; }
+  if (editingId) Object.assign(data.notes.find(n => n.id === editingId), { subject, title, body });
+  else data.notes.push({ id: newId(), subject, title, body, created: Date.now() });
+  saveData(); show("notes");
+});
+$("btn-cancel").addEventListener("click", () => show("notes"));
+
+// ===== テスト設定 =====
+function renderSetup() {
+  if (!data.notes.length) { $("setup-notes").innerHTML = '<p class="hint">ノートがありません。</p>'; updateSetupInfo(); return; }
+  $("setup-notes").innerHTML = subjects().map(sub => `
+    <div style="margin-bottom:6px"><b>${esc(sub)}</b>
+    ${data.notes.filter(n => (n.subject || "その他") === sub).map(n =>
+      `<label><input type="checkbox" value="${n.id}" checked> ${esc(n.title)}（${makeItems(n).length}問）</label>`).join("")}
+    </div>`).join("");
+  updateSetupInfo();
+}
+function setupPool() {
+  const ids = [...$("setup-notes").querySelectorAll("input:checked")].map(c => c.value);
+  let pool = data.notes.filter(n => ids.includes(n.id)).flatMap(makeItems);
+  if ($("setup-weak").checked) pool = pool.filter(it => (data.stats[it.key]?.w || 0) > 0);
+  return pool;
+}
+function updateSetupInfo() { $("setup-info").textContent = `出題できる問題：${setupPool().length}問`; }
+$("setup-notes").addEventListener("change", updateSetupInfo);
+$("setup-weak").addEventListener("change", updateSetupInfo);
+$("btn-check-all").addEventListener("click", () => { $("setup-notes").querySelectorAll("input").forEach(c => c.checked = true); updateSetupInfo(); });
+$("btn-check-none").addEventListener("click", () => { $("setup-notes").querySelectorAll("input").forEach(c => c.checked = false); updateSetupInfo(); });
+$("btn-start").addEventListener("click", () => {
+  const pool = setupPool();
+  if (!pool.length) { alert("出題できる問題がありません。ノートを選ぶか、【】で言葉をかこんでください。"); return; }
+  startQuiz(pool, $("setup-type").value, Math.max(1, parseInt($("setup-count").value) || 10));
+});
+
+// ===== テスト本番 =====
+let quiz = null;
+
+// 数字の答え（年号など）には、近い数字のまちがい選択肢を作る
+function numericFakes(ans) {
+  const a = ans.normalize("NFKC"), m = a.match(/\d+/);
+  if (!m) return [];
+  const n = +m[0], set = new Set();
+  for (let tries = 0; set.size < 3 && tries < 60; tries++) {
+    const v = n + [1, 2, 3, 4, 5, 10, 20, 50][Math.floor(Math.random() * 8)] * (Math.random() < .5 ? -1 : 1);
+    if (v > 0) set.add(a.replace(m[0], String(v)));
+  }
+  return [...set];
+}
+function makeChoices(item, words) {
+  const pick = (list) => shuffle([...new Set(list)].filter(w => normalize(w) !== normalize(item.answer)));
+  const same = words.filter(w => w.subject === item.subject).map(w => w.answer);
+  let wrongs;
+  if (/\d/.test(item.answer.normalize("NFKC"))) {
+    wrongs = [...new Set([...pick(same.filter(w => /\d/.test(w.normalize("NFKC")))), ...numericFakes(item.answer)])];
+  } else {
+    // 同じ科目の言葉から選び、似た長さの言葉を優先する
+    wrongs = pick(same.filter(w => !/\d/.test(w))).sort((a, b) => Math.abs(a.length - item.answer.length) - Math.abs(b.length - item.answer.length)).slice(0, 6);
+    wrongs = shuffle(wrongs);
+    if (wrongs.length < 3) wrongs = [...new Set([...wrongs, ...pick(words.map(w => w.answer))])];
+  }
+  wrongs = wrongs.filter(w => normalize(w) !== normalize(item.answer)).slice(0, 3);
+  if (wrongs.length < 3) return null; // 選択肢が足りないときは記述問題にする
+  return shuffle([item.answer, ...wrongs]);
+}
+
+function startQuiz(pool, type, count) {
+  if (!pool.length) { alert("出題できる問題がありません。"); return; }
+  const words = allItems();
+  const items = shuffle(pool).slice(0, count).map(item => {
+    let mode = type === "mix" ? (Math.random() < 0.5 ? "choice" : "write") : type;
+    let choices = null;
+    if (mode === "choice") { choices = makeChoices(item, words); if (!choices) mode = "write"; }
+    return { ...item, mode, choices };
+  });
+  quiz = { items, index: 0, results: [], type };
+  show("quiz");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = quiz.items[quiz.index];
+  $("quiz-bar").style.width = (quiz.index / quiz.items.length * 100) + "%";
+  $("quiz-count").textContent = `第${quiz.index + 1}問 / 全${quiz.items.length}問`;
+  $("quiz-source").textContent = `${q.subject}：${q.title}`;
+  $("quiz-question").textContent = q.question;
+  $("quiz-feedback").innerHTML = "";
+  if (q.mode === "card") {
+    $("quiz-answer-area").innerHTML = `
+      <div class="flashcard" id="flashcard"><div class="fc-inner">
+        <div class="fc-face fc-front">👆 タップして答えを見る</div>
+        <div class="fc-face fc-back">${esc(q.answer)}</div>
+      </div></div>
+      <div class="grade hidden" id="grade">
+        <button class="ghost" data-grade="0">😣 まだ覚えてない</button>
+        <button data-grade="1">😊 覚えてた</button>
+      </div>
+      <p class="hint kb-hint">スペースキーで答えを見る → 1：まだ ／ 2：覚えてた</p>`;
+  } else if (q.mode === "choice") {
+    $("quiz-answer-area").innerHTML = `<div class="choices">${q.choices.map((c, i) =>
+      `<button data-choice="${i}">${i + 1}. ${esc(c)}</button>`).join("")}</div>
+      <p class="hint kb-hint">キーボードの 1〜4 でも答えられます</p>`;
+  } else {
+    $("quiz-answer-area").innerHTML = `<div class="row">
+      <input type="text" id="quiz-input" placeholder="答えを入力" style="flex:1" autocomplete="off">
+      <button id="quiz-submit">答える</button>
+      <button class="ghost" id="quiz-hint-btn">💡 ヒント</button></div>
+      <p class="hint" id="quiz-hint">わからないときは空のまま「答える」でOK</p>`;
+    $("quiz-input").focus();
+  }
+}
+
+// 暗記カード：めくる → 自分で○×をつける
+function flipCard() {
+  const q = quiz.items[quiz.index];
+  if (q.mode !== "card" || q.flipped) return;
+  q.flipped = true;
+  $("flashcard").classList.add("flipped");
+  $("grade").classList.remove("hidden");
+}
+function gradeCard(ok) {
+  const q = quiz.items[quiz.index];
+  if (!q.flipped || q.done) return;
+  q.done = true;
+  recordResult(q, ok);
+  nextQuestion();
+}
+// ヒント：最初の1文字と文字数を見せる（ヒントを使って正解したら、次の復習は早めに出す）
+function showHint() {
+  const q = quiz.items[quiz.index];
+  if (q.done) return;
+  q.hinted = true;
+  const a = [...q.answer];
+  $("quiz-hint").innerHTML = `💡 ヒント：<b>${esc(a[0])}${"○".repeat(a.length - 1)}</b>（${a.length}文字）`;
+  $("quiz-input").focus();
+}
+// 2つの言葉が何文字ちがうか
+function editDistance(a, b) {
+  a = [...a]; b = [...b];
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return dp[a.length][b.length];
+}
+
+function answer(given) {
+  const q = quiz.items[quiz.index];
+  if (q.done) return;
+  q.done = true;
+  const ok = normalize(given) === normalize(q.answer);
+  const near = !ok && q.mode === "write" && normalize(given) && [...normalize(q.answer)].length >= 3
+    && editDistance(normalize(given), normalize(q.answer)) === 1;
+  recordResult(q, ok);
+
+  if (q.mode === "choice") {
+    $("quiz-answer-area").querySelectorAll("button").forEach((b, i) => {
+      b.disabled = true;
+      if (normalize(q.choices[i]) === normalize(q.answer)) b.classList.add("correct");
+      else if (q.choices[i] === given) b.classList.add("wrong");
+    });
+  } else {
+    $("quiz-input").disabled = true; $("quiz-submit").disabled = true; $("quiz-hint-btn").disabled = true;
+  }
+  const last = quiz.index === quiz.items.length - 1;
+  $("quiz-feedback").innerHTML = `
+    <div class="judge ${ok ? "ok" : "ng"}">${ok ? (q.hinted ? "⭕ 正解！（ヒントあり）" : "⭕ 正解！") : near ? "🔸 おしい！あと1文字" : "❌ ざんねん"}</div>
+    <p>答え：<span class="kw">${esc(q.answer)}</span>${!ok && given ? `　（あなたの答え：${esc(given)}）` : ""}</p>
+    <div class="row">
+      ${!ok && q.mode === "write" ? '<button class="ghost wide-sm" id="quiz-override">実は合ってた（正解にする）</button>' : ""}
+      <button id="quiz-next" class="wide-sm">${last ? "結果を見る" : "次の問題へ"}<span class="kb-hint">（Enter）</span></button>
+    </div>`;
+  $("quiz-next").focus();
+}
+
+function recordResult(q, ok) {
+  const s = data.stats[q.key] || (data.stats[q.key] = { c: 0, w: 0, streak: 0 });
+  Object.assign(s, { answer: q.answer, subject: q.subject, title: q.title });
+  const prev = quiz.results.find(r => r.key === q.key);
+  if (prev) { // 「実は合ってた」で正解に直したとき
+    s.w = Math.max(0, s.w - 1); s.c++; s.streak = prev.prevStreak; schedule(s, true); prev.ok = true;
+  } else {
+    const prevStreak = s.streak || 0;
+    ok ? s.c++ : s.w++;
+    s.last = Date.now();
+    schedule(s, ok);
+    if (ok && q.hinted) { s.streak = prevStreak; s.dueDay = today() + 1; } // ヒントありの正解は、明日もう一度
+    quiz.results.push({ key: q.key, ok, item: q, prevStreak });
+    data.log[today()] = (data.log[today()] || 0) + 1;  // 学習記録
+  }
+  saveData();
+}
+
+function nextQuestion() {
+  quiz.index++;
+  if (quiz.index >= quiz.items.length) showResult(); else renderQuestion();
+}
+
+$("quiz-answer-area").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const q = quiz.items[quiz.index];
+  if (b.dataset.choice !== undefined) answer(q.choices[+b.dataset.choice]);
+  if (b.id === "quiz-submit") answer($("quiz-input").value);
+  if (b.id === "quiz-hint-btn") showHint();
+  if (b.dataset.grade !== undefined) gradeCard(b.dataset.grade === "1");
+});
+$("quiz-answer-area").addEventListener("click", e => { if (e.target.closest("#flashcard")) flipCard(); });
+$("quiz-answer-area").addEventListener("keydown", e => {
+  if (e.target.id === "quiz-input" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); answer(e.target.value); }
+});
+$("quiz-feedback").addEventListener("click", e => {
+  if (e.target.closest("#quiz-next")) nextQuestion();
+  if (e.target.id === "quiz-override") {
+    recordResult(quiz.items[quiz.index], true);
+    e.target.remove();
+    $("quiz-feedback").querySelector(".judge").outerHTML = '<div class="judge ok">⭕ 正解にしました</div>';
+    $("quiz-next").focus();
+  }
+});
+document.addEventListener("keydown", e => {
+  if ($("view-quiz").classList.contains("hidden") || !quiz) return;
+  const q = quiz.items[quiz.index];
+  if (!q.done && q.mode === "choice" && ["1", "2", "3", "4"].includes(e.key)) answer(q.choices[+e.key - 1]);
+  if (!q.done && q.mode === "card") {
+    if ((e.key === " " || e.key === "Enter") && !q.flipped) { e.preventDefault(); flipCard(); }
+    else if (q.flipped && (e.key === "1" || e.key === "ArrowLeft")) gradeCard(false);
+    else if (q.flipped && (e.key === "2" || e.key === "ArrowRight")) gradeCard(true);
+  }
+});
+$("btn-quit").addEventListener("click", () => { if (!quiz.results.length || confirm("テストをやめますか？（ここまでの結果は記録されています）")) show("notes"); });
+
+// ===== 結果 =====
+function showResult() {
+  const total = quiz.results.length;
+  const correct = quiz.results.filter(r => r.ok).length;
+  $("result-score").textContent = `${correct} / ${total}`;
+  const wrong = quiz.results.filter(r => !r.ok);
+  $("result-wrong").innerHTML = wrong.length
+    ? `<h3>まちがえた問題</h3><ul class="result">${wrong.map(r =>
+        `<li>${esc(r.item.question)}<br>→ 答え：<span class="kw">${esc(r.item.answer)}</span></li>`).join("")}</ul>
+       <p class="hint">まちがえた問題は「今日の復習」にまた出てきます。</p>`
+    : '<p style="text-align:center">🎉 全問正解！すばらしい！</p>';
+  $("btn-retry-wrong").classList.toggle("hidden", !wrong.length);
+  show("result");
+}
+$("btn-retry-wrong").addEventListener("click", () => {
+  const items = quiz.results.filter(r => !r.ok).map(r => {
+    const { mode, choices, done, flipped, hinted, ...item } = r.item; return item;
+  });
+  startQuiz(items, quiz.type, items.length);
+});
+$("btn-back-home").addEventListener("click", () => show("notes"));
+
+// ===== 苦手チェック =====
+function renderStats() {
+  const alive = new Set(allItems().map(i => i.key));
+  const rows = Object.entries(data.stats)
+    .filter(([k, s]) => alive.has(k) && s.w > 0)
+    .sort((a, b) => (b[1].w - b[1].c) - (a[1].w - a[1].c) || b[1].w - a[1].w);
+  if (!rows.length) { $("stats-list").innerHTML = '<p class="empty">まだ苦手な問題はありません。テストを受けてみましょう！</p>'; return; }
+  $("stats-list").innerHTML = `<table>
+    <tr><th>言葉</th><th>科目・ノート</th><th>⭕</th><th>❌</th></tr>
+    ${rows.map(([k, s]) => `<tr>
+      <td><span class="kw">${esc(s.answer)}</span></td>
+      <td class="hint">${esc(s.subject)}・${esc(s.title)}</td>
+      <td style="color:var(--ok)">${s.c}</td><td style="color:var(--ng)">${s.w}</td></tr>`).join("")}
+  </table>
+  <div class="row" style="margin-top:14px"><button id="btn-weak-test" class="wide-sm">苦手な問題だけテストする</button></div>`;
+  $("btn-weak-test").addEventListener("click", () => {
+    startQuiz(allItems().filter(i => (data.stats[i.key]?.w || 0) > 0), "mix", 20);
+  });
+}
+
+// ===== バックアップ =====
+$("btn-export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `復習テスト_バックアップ_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+});
+$("btn-import").addEventListener("click", () => $("import-file").click());
+$("import-file").addEventListener("change", async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!Array.isArray(d.notes)) throw new Error();
+    if (!confirm("今のデータをバックアップの内容で置きかえますか？")) return;
+    data = { notes: d.notes, stats: d.stats || {}, log: d.log || {} };
+    saveData(); renderNotes(); alert("復元しました。");
+  } catch { alert("バックアップファイルを読み込めませんでした。"); }
+  e.target.value = "";
+});
+
+// ===== スマホモード / パソコンモード =====
+const MODE_KEY = "review-test-maker-mode";
+const narrow = window.matchMedia("(max-width: 700px)");
+function applyMode() {
+  const mode = localStorage.getItem(MODE_KEY) || "auto";
+  const mobile = mode === "mobile" || (mode === "auto" && narrow.matches);
+  document.body.classList.toggle("mobile", mobile);
+  document.querySelectorAll(".mode-switch button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+}
+document.querySelectorAll(".mode-switch button").forEach(b => b.addEventListener("click", () => {
+  localStorage.setItem(MODE_KEY, b.dataset.mode); applyMode();
+}));
+narrow.addEventListener("change", applyMode);
+applyMode();
+
+// 最初の画面
+saveData();
+show("notes");
+
+// ===== スマホのホーム画面に追加して、オフラインでも使えるようにする =====
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+// データがブラウザに勝手に消されないようにお願いする（対応しているブラウザだけ）
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
