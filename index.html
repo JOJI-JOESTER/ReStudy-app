@@ -147,6 +147,19 @@
   .note-item .meta { font-size: 13px; color: var(--sub); margin-top: 4px; }
   .empty { text-align: center; color: var(--sub); padding: 26px 0; }
   .hidden { display: none !important; }
+  /* 見えないけれど、ちゃんと存在する（iPhoneでファイル選択を確実に動かすため） */
+  .vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+  label.drop { display: block; margin: 0; color: var(--text); }
+  label.btn-like { display: inline-block; margin: 0; padding: 10px 18px; border-radius: 99px; cursor: pointer; text-align: center;
+                   background: var(--glass-strong); color: var(--text); box-shadow: 0 2px 10px rgba(0,0,0,.06), inset 0 0 0 1px var(--glass-border); }
+  body.mobile label.btn-like { padding: 13px 16px; }
+  /* 画面の上に出るお知らせ */
+  #toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 100;
+           max-width: 92vw; padding: 10px 16px; border-radius: 16px; font-size: 14px; line-height: 1.5;
+           background: var(--glass-strong); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+           border: 1px solid var(--glass-border); box-shadow: var(--shadow); animation: pop .35s cubic-bezier(.34,1.56,.64,1); }
+  #toast.err { color: #fff; background: rgba(224,74,95,.92); }
+  .version { text-align: center; font-size: 11px; color: var(--sub); opacity: .7; margin: 6px 0 0; }
 
   /* 今日の復習カード */
   .hero { display: flex; justify-content: space-between; align-items: center; gap: 14px;
@@ -310,8 +323,9 @@
       <div class="row">
         <button class="ghost" id="btn-export">バックアップを保存</button>
         <button class="ghost" id="btn-import">バックアップから復元</button>
-        <input type="file" id="import-file" accept=".json" class="hidden">
+        <input type="file" id="import-file" class="vh">
       </div>
+      <p class="version">アプリのバージョン：<span class="app-version"></span></p>
     </div>
   </section>
 
@@ -319,16 +333,19 @@
   <section id="view-import" class="hidden">
     <div class="card">
       <h2>📂 授業資料・ノートから問題を作る</h2>
-      <div class="drop" id="drop">
+      <!-- iPhoneでも確実にファイル選択が開くよう、label で input とつなげる -->
+      <label class="drop" id="drop" for="file-input">
         <div class="ic">📄</div>
         <div><b>ここにファイルをドラッグ</b><br>またはタップして選ぶ</div>
         <p class="hint">対応：Word（.docx）・PowerPoint（.pptx）・PDF・テキスト（.txt / .md）・写真（.jpg / .png）<br>いくつでもまとめて入れられます</p>
-      </div>
-      <input type="file" id="file-input" multiple accept=".docx,.pptx,.pdf,.txt,.md,.markdown,image/*" class="hidden">
-      <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden">
+      </label>
+      <!-- 種類のしぼりこみ（accept）はしない：iPhoneでPDFなどが選べなくなることがあるため。種類はアプリ側で確認する -->
+      <input type="file" id="file-input" multiple class="vh">
+      <input type="file" id="camera-input" accept="image/*" capture="environment" class="vh">
       <div class="row" style="margin-top:12px">
-        <button class="ghost wide-sm" id="btn-camera">📷 プリントを撮影して読み込む</button>
+        <label class="btn-like ghost wide-sm" for="camera-input">📷 プリントを撮影して読み込む</label>
       </div>
+      <p class="version">アプリのバージョン：<span class="app-version"></span></p>
       <p class="hint">📷 写真の文字読み取りは、<b>印刷された文字</b>ならだいたい読めますが、<b>手書きの文字は苦手</b>です。プリントをまっすぐ、明るく、大きく撮るとうまくいきます。初めて使うときは、日本語を読むためのデータ（数十MB）をダウンロードするので少し時間がかかります。</p>
       <p class="hint">✨ 太字・下線・マーカーの言葉、「」でかこまれた言葉、「〜とは」「〜という」の言葉、年号、何度も出てくる用語などを見つけて、自動で問題にします。</p>
     </div>
@@ -469,6 +486,22 @@ let data = loadData();
 
 // ===== 小さな道具 =====
 const $ = (id) => document.getElementById(id);
+const APP_VERSION = "3"; // 更新したら sw.js の VERSION と一緒に上げる
+
+// 画面の上に短いお知らせを出す
+let toastTimer = null;
+function toast(msg, isError = false) {
+  let el = $("toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.className = isError ? "err" : "";
+  el.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = "none"; }, isError ? 9000 : 3500);
+}
+// 思わぬエラーが起きたら、だまって止まらずに画面に出す（原因を調べやすくするため）
+window.addEventListener("error", e => toast("⚠️ エラー：" + (e.message || "不明なエラー"), true));
+window.addEventListener("unhandledrejection", e => toast("⚠️ エラー：" + ((e.reason && e.reason.message) || e.reason || "不明なエラー"), true));
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -760,7 +793,12 @@ async function readPdf(file, progress) {
   return text;
 }
 async function fileToMarked(f, progress = () => {}) {
-  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  // 名前に拡張子がないファイル（スマホのアプリから渡されたものなど）は、ファイルの種類の情報から判断する
+  const byType = { "application/pdf": "pdf", "text/plain": "txt", "text/markdown": "md",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx" };
+  const nameExt = f.name.includes(".") ? f.name.split(".").pop().toLowerCase() : "";
+  const ext = byType[f.type] || nameExt;
   if (ext === "heic" || ext === "heif")
     throw new Error("HEIC形式の写真は読めません。iPhoneの「設定 → カメラ → フォーマット」で「互換性優先」にするか、スクリーンショットを使ってください");
   if (["png", "jpg", "jpeg", "gif", "webp", "bmp"].includes(ext) || /^image\//.test(f.type)) return autoMark(await readImage(f, progress));
@@ -770,7 +808,7 @@ async function fileToMarked(f, progress = () => {}) {
   if (ext === "pptx") { const r = await readPptx(f); return autoMark(r.text, r.bold, false, r.headings); }
   if (ext === "pdf") return autoMark(await readPdf(f, progress));
   if (ext === "doc" || ext === "ppt") throw new Error("古い形式（.doc / .ppt）は読めません。.docx / .pptx で保存し直してください");
-  throw new Error("この種類のファイルは読み込めません");
+  throw new Error(`この種類のファイルは読み込めません（名前：${f.name}／種類：${f.type || "不明"}）`);
 }
 
 // ===== 読み込んだものの確認画面 =====
@@ -837,12 +875,15 @@ function saveDrafts(start) {
   else show("notes");
 }
 const drop = $("drop");
-drop.addEventListener("click", () => $("file-input").click());
 drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); handleFiles([...e.dataTransfer.files]); });
-$("file-input").addEventListener("change", e => { handleFiles([...e.target.files]); e.target.value = ""; });
-$("btn-camera").addEventListener("click", () => $("camera-input").click());
+$("file-input").addEventListener("change", e => {
+  const files = [...e.target.files]; e.target.value = "";
+  if (!files.length) { toast("ファイルが受け取れませんでした。もう一度選んでみてください。", true); return; }
+  toast(`📄 ${files.length}件のファイルを受け取りました。読み込んでいます…`);
+  handleFiles(files);
+});
 $("camera-input").addEventListener("change", e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
@@ -1299,6 +1340,7 @@ narrow.addEventListener("change", applyMode);
 applyMode();
 
 // 最初の画面
+document.querySelectorAll(".app-version").forEach(el => el.textContent = APP_VERSION);
 saveData();
 show("notes");
 
