@@ -204,6 +204,7 @@
           cursor: pointer; transition: all .3s; background: rgba(255,255,255,.12); }
   .drop .ic { font-size: 40px; }
   .drop.over { background: rgba(110,110,255,.15); border-color: var(--accent2); transform: scale(1.015); }
+  #drafts-card { scroll-margin-top: 80px; }
   .draft { border-radius: 20px; padding: 14px; margin-bottom: 10px; background: var(--glass-strong); border: 1px solid var(--glass-border); }
   .draft .err { color: var(--ng); font-size: 14px; }
   .draft details summary { cursor: pointer; color: var(--sub); font-size: 14px; margin-top: 6px; }
@@ -332,13 +333,6 @@
       <p class="hint">✨ 太字・下線・マーカーの言葉、「」でかこまれた言葉、「〜とは」「〜という」の言葉、年号、何度も出てくる用語などを見つけて、自動で問題にします。</p>
     </div>
 
-    <div class="card">
-      <h2>📋 文字を貼り付けて作る</h2>
-      <textarea id="paste-text" style="min-height:120px" placeholder="授業のメモやWebページの文章などを貼り付けてください"></textarea>
-      <p class="hint">💡 写真の読み取りがうまくいかないとき：スマホの写真アプリで文字を長押しすると、写真の文字をコピーできます。それをここに貼り付けてもOKです。</p>
-      <button id="btn-paste">この文章から問題を作る</button>
-    </div>
-
     <div class="card hidden" id="drafts-card">
       <h2>できた問題をチェック</h2>
       <p class="hint">黄色い言葉が問題になります。ちがうところは「中身を見る・直す」で【 】を付けたり外したりできます。</p>
@@ -350,6 +344,13 @@
         <button class="ghost wide-sm" id="btn-draft-save">保存だけする</button>
         <button class="danger wide-sm" id="btn-draft-clear">すべて取り消す</button>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>📋 文字を貼り付けて作る</h2>
+      <textarea id="paste-text" style="min-height:120px" placeholder="授業のメモやWebページの文章などを貼り付けてください"></textarea>
+      <p class="hint">💡 写真の読み取りがうまくいかないとき：スマホの写真アプリで文字を長押しすると、写真の文字をコピーできます。それをここに貼り付けてもOKです。</p>
+      <button id="btn-paste">この文章から問題を作る</button>
     </div>
   </section>
 
@@ -732,9 +733,10 @@ async function readImage(file, progress) {
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38";
 async function readPdf(file, progress) {
   let pdfjs;
-  try { pdfjs = await import(PDFJS + "/build/pdf.min.mjs"); }
+  // 「legacy」は古いiPhoneなどでも動く互換版
+  try { pdfjs = await import(PDFJS + "/legacy/build/pdf.min.mjs"); }
   catch { throw new Error("PDFを読むにはインターネット接続が必要です"); }
-  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "/build/pdf.worker.min.mjs";
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "/legacy/build/pdf.worker.min.mjs";
   const doc = await pdfjs.getDocument({ data: await file.arrayBuffer(), cMapUrl: PDFJS + "/cmaps/", cMapPacked: true }).promise;
   let out = "";
   for (let i = 1; i <= doc.numPages; i++) {
@@ -774,9 +776,12 @@ async function fileToMarked(f, progress = () => {}) {
 // ===== 読み込んだものの確認画面 =====
 let drafts = [];
 async function handleFiles(files) {
+  let first = true;
   for (const f of files) {
     const d = { id: newId(), title: f.name.replace(/\.[^.]+$/, ""), body: "", loading: true, checked: true };
     drafts.push(d); renderDrafts();
+    // 読み込み結果が画面の外に出ないよう、結果の場所までスクロールする
+    if (first) { first = false; $("drafts-card").scrollIntoView({ behavior: "smooth", block: "start" }); }
     const progress = (msg) => {
       const el = document.querySelector(`.draft[data-id="${d.id}"] .loading-text`);
       if (el) el.textContent = msg;

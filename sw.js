@@ -1,6 +1,6 @@
 // オフラインでも開けるようにするための仕組み（サービスワーカー）
 // アプリを更新したら、この番号を1つ上げると、スマホ側も新しい版に入れかわります
-const VERSION = "v1";
+const VERSION = "v2";
 const APP_CACHE = "app-" + VERSION;
 const CDN_CACHE = "cdn-v1";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png"];
